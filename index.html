@@ -1,0 +1,88 @@
+﻿<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+      body { margin: 0; overflow: hidden; }
+      #playButton {
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 12px 25px;
+        font-size: 18px;
+        background-color: #0078ff;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        z-index: 9999;
+        display: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <button id="playButton">▶️ Play Video</button>
+
+    <a-scene
+      mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.0001; filterBeta: 0.01; warmupTolerance: 10;"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+      embedded
+    >
+
+      <a-assets>
+        <img id="card" src="./AOP00010.png" />
+        <video id="promoVideo" src="./AOP00010.mp4" loop playsinline webkit-playsinline></video>
+      </a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <a-entity mindar-image-target="targetIndex: 0" id="marker">
+        <a-plane src="#card" position="0 0 0" width="1" height="0.696"></a-plane>
+        <a-video id="videoPlane" src="#promoVideo" position="0 0 0.01" width="1" height="0.696" smooth-follow></a-video>
+      </a-entity>
+    </a-scene>
+
+    <script>
+      // Smoothing Component
+      AFRAME.registerComponent("smooth-follow", {
+        tick: function () {
+          const marker = this.el.parentEl.object3D;
+          const plane = this.el.object3D;
+
+          // Linear interpolation for position
+          plane.position.lerp(marker.position, 0.1);
+
+          // Spherical interpolation for rotation
+          plane.quaternion.slerp(marker.quaternion, 0.1);
+        },
+      });
+
+      const playButton = document.getElementById("playButton");
+      const video = document.getElementById("promoVideo");
+      const target = document.querySelector("[mindar-image-target]");
+
+      target.addEventListener("targetFound", () => {
+        playButton.style.display = "block";
+        console.log("Target found");
+      });
+
+      target.addEventListener("targetLost", () => {
+        playButton.style.display = "none";
+        video.pause();
+        console.log("Target lost");
+      });
+
+      playButton.addEventListener("click", () => {
+        video.muted = false;
+        video.play();
+        playButton.style.display = "none";
+      });
+    </script>
+  </body>
+</html>
